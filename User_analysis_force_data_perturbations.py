@@ -4,16 +4,18 @@ import lib
 import Lib_grip as lb
 import os
 
+windows_user = "Administrator"  # Use "Stylianos" on the other PC.
 
 
-participants_directory = r'C:\Users\Stylianos\OneDrive - Αριστοτέλειο Πανεπιστήμιο Θεσσαλονίκης\My Files\PhD\Projects\Grip training older adults\Data\Signals'
+
+participants_directory = rf'C:\Users\{windows_user}\OneDrive - Αριστοτέλειο Πανεπιστήμιο Θεσσαλονίκης\My Files\PhD\Projects\Grip training older adults\Data\Signals'
 os.chdir(participants_directory)
 participants = pd.read_excel(r'Participants.xlsx')
 
 
-save_directory = r"C:\Users\Stylianos\OneDrive - Αριστοτέλειο Πανεπιστήμιο Θεσσαλονίκης\My Files\PhD\Projects\Grip training older adults\Results"
+save_directory = rf"C:\Users\{windows_user}\OneDrive - Αριστοτέλειο Πανεπιστήμιο Θεσσαλονίκης\My Files\PhD\Projects\Grip training older adults\Results"
 
-directory = r"C:\Users\Stylianos\OneDrive - Αριστοτέλειο Πανεπιστήμιο Θεσσαλονίκης\My Files\PhD\Projects\Grip training older adults\Data\Valid Data"
+directory = rf"C:\Users\{windows_user}\OneDrive - Αριστοτέλειο Πανεπιστήμιο Θεσσαλονίκης\My Files\PhD\Projects\Grip training older adults\Data\Valid Data"
 
 fs = 100
 low_pass_filter_frequency = 15
@@ -68,8 +70,14 @@ for folder in os.listdir(directory):
     synch_Isometric_high = lb.synchronization_of_Time_and_ClosestSampleTime_Anestis(Isometric_high)
     synch_Isometric_low = lb.synchronization_of_Time_and_ClosestSampleTime_Anestis(Isometric_low)
 
-    synch_Isometric_high_after_threshold = synch_Isometric_high[synch_Isometric_high['Time'] > time_threshold].reset_index(drop=True).copy()
-    synch_Isometric_low_after_threshold = synch_Isometric_low[synch_Isometric_low['Time'] > time_threshold].reset_index(drop=True).copy()
+    synch_Isometric_high_after_threshold = lb.isometric_analysis_window(
+        synch_Isometric_high, ID, "high", time_threshold,
+        (Isometric_high["Time"].min(), Isometric_high["Time"].max()),
+    )
+    synch_Isometric_low_after_threshold = lb.isometric_analysis_window(
+        synch_Isometric_low, ID, "low", time_threshold,
+        (Isometric_low["Time"].min(), Isometric_low["Time"].max()),
+    )
     spatial_errors_synch_Isometric_high = lb.spatial_error(synch_Isometric_high_after_threshold)
     spatial_errors_synch_Isometric_low = lb.spatial_error(synch_Isometric_low_after_threshold)
     mean_spatial_error_synch_Isometric_high = np.mean(spatial_errors_synch_Isometric_high)

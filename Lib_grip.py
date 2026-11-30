@@ -351,6 +351,18 @@ def isolate_Target(df):
 
     return df_targets
 
+def isometric_analysis_window(synchronized, participant_id, trial, time_threshold, recording_bounds):
+    """Select the force-target samples used to estimate perturbation thresholds."""
+    long_trials = {("Sine_3", "high"), ("Sine_6", "high"), ("Sine_6", "low")}
+    time = synchronized["Time"]
+    if (participant_id, trial) in long_trials:
+        start, end = recording_bounds
+        keep = (time >= start + 5) & (time <= end - 5)
+    else:
+        keep = time > time_threshold
+    return synchronized.loc[keep].reset_index(drop=True).copy()
+
+
 def spatial_error(df):
     """ Calculate the spatial error of the Performance and Target
     Parameters
@@ -1551,7 +1563,7 @@ def artinis_read_file(directory, name):
     data = data.select(new_order)
     return data, sampling_frequency
 
-def artinis_read_file_10_events_plot(directory, name, plot_every_n=100, write_manual_events_to_excel=True, recording_start_time=None, event_time_column=None, plot=True):
+def artinis_read_file_10_events_plot(directory, name, plot_every_n=100, write_manual_events_to_excel=True, recording_start_time=None, event_time_column=None, plot=False):
     """
     Reads an Artinis file and creates event-based fNIRS cuts.
 

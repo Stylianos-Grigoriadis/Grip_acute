@@ -13,22 +13,25 @@ from plotly.subplots import make_subplots
 # =========================
 # SETTINGS
 # =========================
-directory = Path(
-    r'C:\Users\Stylianos\OneDrive - Αριστοτέλειο Πανεπιστήμιο Θεσσαλονίκης\My Files\PhD\Projects\Grip training older adults\Data\Data to screen\White_13'
+windows_user = "Administrator"  # Use "Stylianos" on the other PC.
+project_directory = Path(r"C:\Users") / windows_user / (
+    "OneDrive - Αριστοτέλειο Πανεπιστήμιο Θεσσαλονίκης/My Files/PhD/Projects/Grip training older adults"
 )
+data_directory = project_directory / "Data" / "Valid Data"
+participants_excel_path = project_directory / "Data" / "Signals" / "Participants.xlsx"
+save_directory = project_directory / "Figures" / "Reports"
 
-ID = directory.name
-artinis_file_name = "Artinis_" + ID[0] + ID.split("_")[1]
-
-grip_directory = directory / 'Grip data'
-
-participants_excel_path = Path(
-    r'C:\Users\Stylianos\OneDrive - Αριστοτέλειο Πανεπιστήμιο Θεσσαλονίκης\My Files\PhD\Projects\Grip training older adults\Data\Signals\Participants.xlsx'
-)
+# Participants included in the final hemoglobin analysis.
+participant_ids = [
+    "Sine_1", "Sine_2", "Sine_3", "Sine_5", "Sine_6", "Sine_7",
+    "Sine_8", "Sine_9", "Sine_10", "Sine_11", "Sine_12", "Sine_13",
+    "Pink_2", "Pink_3", "Pink_4", "Pink_5", "Pink_6", "Pink_7",
+    "Pink_8", "Pink_9", "Pink_10", "Pink_11", "Pink_12", "Pink_13",
+    "White_1", "White_2", "White_3", "White_4", "White_6", "White_7",
+    "White_8", "White_10", "White_11", "White_12", "White_13",
+]
 
 number_of_training_sets = 10
-save_directory = Path(r'C:\Users\Stylianos\OneDrive - Αριστοτέλειο Πανεπιστήμιο Θεσσαλονίκης\My Files\PhD\Projects\Grip training older adults\Figures\Reports')
-report_path = save_directory / f'{ID}_prequalification_report.html'
 
 force_color = 'blue'
 target_color = 'red'
@@ -55,8 +58,6 @@ perturbation_window_color = 'rgba(128, 128, 128, 0.25)'
 # =========================
 # HEMOGLOBIN SETTINGS
 # =========================
-brain_directory = directory / 'Brain data'
-
 hemoglobin_training_start_sec = 10
 hemoglobin_force_duration = 30
 
@@ -174,10 +175,11 @@ def read_and_preprocess_perturbation_file(file_path, sampling_frequency, low_pas
         df['Performance'].to_numpy()
     )
 
-    # Then synchronize once
-    df = lb.synchronization_of_Time_and_ClosestSampleTime_Anestis(df)
-
-    return df
+    # Keep the original recording bounds for the isometric trim.
+    recording_bounds = (df["Time"].min(), df["Time"].max())
+    synchronized = lb.synchronization_of_Time_and_ClosestSampleTime_Anestis(df)
+    synchronized.attrs["recording_bounds"] = recording_bounds
+    return synchronized
 
 
 def load_perturbation_trials(grip_directory, sampling_frequency, low_pass_filter_frequency):
@@ -269,12 +271,16 @@ def load_perturbation_trials(grip_directory, sampling_frequency, low_pass_filter
     return upward_trials, downward_trials, isometric_high, isometric_low
 
 
-def calculate_isometric_thresholds(isometric_high, isometric_low, time_threshold):
+def calculate_isometric_thresholds(isometric_high, isometric_low, time_threshold, *, participant_id):
     """
     Calculates the mean and SD of spatial error from the isometric trials.
     """
-    isometric_high = isometric_high[isometric_high['Time'] > time_threshold].reset_index(drop=True).copy()
-    isometric_low = isometric_low[isometric_low['Time'] > time_threshold].reset_index(drop=True).copy()
+    isometric_high = lb.isometric_analysis_window(
+        isometric_high, participant_id, "high", time_threshold, isometric_high.attrs["recording_bounds"]
+    )
+    isometric_low = lb.isometric_analysis_window(
+        isometric_low, participant_id, "low", time_threshold, isometric_low.attrs["recording_bounds"]
+    )
 
     spatial_errors_high = lb.spatial_error(isometric_high)
     spatial_errors_low = lb.spatial_error(isometric_low)
@@ -291,6 +297,65 @@ def calculate_isometric_thresholds(isometric_high, isometric_low, time_threshold
         'mean_low': mean_spatial_error_low,
         'sd_low': sd_spatial_error_low
     }
+
+
+def create_isometric_force_figure(grip_directory, isometric_high, isometric_low, thresholds, *, participant_id):
+    """Overlay raw force, target, and the tolerance used in perturbation analysis."""
+    trials = (
+        (("Isometric High", "Isometric_high.csv"), isometric_high),
+        (("Isometric Low", "Isometric_low.csv"), isometric_low),
+    )
+    figure = make_subplots(rows=2, cols=1, subplot_titles=[title for (title, _), _ in trials], vertical_spacing=0.16)
+    for row, ((title, filename), synced) in enumerate(trials, start=1):
+        suffix = title.split()[-1].lower()
+        window = lb.isometric_analysis_window(
+            synced, participant_id, suffix, time_threshold, synced.attrs["recording_bounds"]
+        ).sort_values("Time")
+        sd = thresholds[f"sd_{suffix}"]
+        mean = thresholds[f"mean_{suffix}"]
+        half_width = mean + sd_factor * sd
+        if not window.empty and np.isfinite(half_width):
+            first, last = window["Time"].iloc[[0, -1]]
+            figure.add_trace(go.Scatter(
+                x=window["Time"], y=window["Target"] - half_width, mode="lines",
+                line={"width": 0}, showlegend=False, hoverinfo="skip",
+            ), row=row, col=1)
+            figure.add_trace(go.Scatter(
+                x=window["Time"], y=window["Target"] + half_width, mode="lines",
+                line={"width": 0}, fill="tonexty", fillcolor="rgba(100, 100, 100, 0.26)",
+                name="Perturbation tolerance band", showlegend=row == 1, hoverinfo="skip",
+            ), row=row, col=1)
+            for boundary in (first, last):
+                figure.add_vline(x=boundary, line_dash="dot", line_color="#64748b", row=row, col=1)
+            figure.layout.annotations[row - 1].text = (
+                f"{title} · SD {sd:.3f} N · band ±{half_width:.3f} N"
+                f"<br><sup>SD window {first:.2f}–{last:.2f} s</sup>"
+            )
+        else:
+            figure.layout.annotations[row - 1].text = f"{title} · SD unavailable"
+        data = pd.read_csv(grip_directory / filename, skiprows=2)
+        force = data[["Time", "Performance"]].dropna().sort_values("Time")
+        target = data[["ClosestSampleTime", "Target"]].dropna()
+        target = target.loc[target["ClosestSampleTime"] >= force["Time"].min()].sort_values(
+            "ClosestSampleTime", kind="stable"
+        )
+        for name, x, y, color, dash in (
+            ("Measured force", force["Time"], force["Performance"], "#2563eb", "solid"),
+            ("Target force", target["ClosestSampleTime"], target["Target"], "#dc2626", "dash"),
+        ):
+            figure.add_trace(go.Scatter(
+                x=x, y=y, name=name, mode="lines", legendgroup=name, showlegend=row == 1,
+                line={"color": color, "dash": dash, "width": 2},
+                hovertemplate="%{x:.2f} s<br>%{y:.3f} N<extra>%{fullData.name}</extra>",
+            ), row=row, col=1)
+        figure.update_xaxes(title_text="Time (s)", row=row, col=1)
+        figure.update_yaxes(title_text="Force (N)", row=row, col=1)
+    figure.update_layout(
+        title={"text": f"Isometric force tracking<br><sup>Gray band = target ± (mean absolute error + {sd_factor} × SD), using {low_pass_filter_frequency:g} Hz filtered, target-aligned force</sup>"}, template="plotly_white",
+        height=720, legend={"orientation": "h", "y": 1.05},
+    )
+    return figure
+
 
 
 def analyze_perturbation_trial(df, sd_factor, time_window, name, mean_spatial_error_isometric_trials, sd_spatial_error_isometric_trials):
@@ -703,7 +768,7 @@ def add_plotly_figure_to_report(html_parts, title, fig, div_id, section_id, incl
     """)
 
 
-def create_training_overview_figure(training_sets):
+def create_training_overview_figure(training_sets, ID):
     """
     Creates one interactive 5 x 2 Plotly overview figure for all training sets.
     """
@@ -788,7 +853,7 @@ def create_training_overview_figure(training_sets):
     return fig
 
 
-def create_spatial_error_summary_figure(spatial_error_summary_df):
+def create_spatial_error_summary_figure(spatial_error_summary_df, ID):
     """
     Creates a full spatial error summary graph across all training sets.
     The line is the mean spatial error.
@@ -1448,103 +1513,111 @@ def create_all_hemoglobin_training_figures(training_sets, hemoglobin_training_se
     return hemoglobin_figures
 
 
-# =========================
-# LOAD DATA
-# =========================
-print(f'Participant ID: {ID}')
-print(f'Reading files from: {grip_directory}')
+def generate_participant_report(ID):
+    directory = data_directory / ID
+    grip_directory = directory / "Grip data"
+    brain_directory = directory / "Brain data"
+    artinis_file_name = f"Artinis_{ID[0]}{ID.split('_')[1]}"
+    report_path = save_directory / f"{ID}_prequalification_report.html"
 
-participant_information = load_participant_information(
-    participants_excel_path=participants_excel_path,
-    ID=ID
-)
+    # =========================
+    # LOAD DATA
+    # =========================
+    print(f'Participant ID: {ID}')
+    print(f'Reading files from: {grip_directory}')
 
-training_sets = load_all_training_sets(
-    grip_directory=grip_directory,
-    number_of_training_sets=number_of_training_sets
-)
+    participant_information = load_participant_information(
+        participants_excel_path=participants_excel_path,
+        ID=ID
+    )
 
-
-# =========================
-# CALCULATE SPATIAL ERROR
-# =========================
-spatial_error_sets = calculate_spatial_error_for_all_sets(training_sets)
-
-spatial_error_summary_df = calculate_spatial_error_summary(spatial_error_sets)
-
-spatial_error_data = create_spatial_error_data_for_javascript(spatial_error_sets)
+    training_sets = load_all_training_sets(
+        grip_directory=grip_directory,
+        number_of_training_sets=number_of_training_sets
+    )
 
 
-# =========================
-# LOAD AND ANALYZE PERTURBATIONS
-# =========================
-upward_trials, downward_trials, isometric_high, isometric_low = load_perturbation_trials(
-    grip_directory=grip_directory,
-    sampling_frequency=sampling_frequency,
-    low_pass_filter_frequency=low_pass_filter_frequency
-)
+    # =========================
+    # CALCULATE SPATIAL ERROR
+    # =========================
+    spatial_error_sets = calculate_spatial_error_for_all_sets(training_sets)
 
-isometric_thresholds = calculate_isometric_thresholds(
-    isometric_high=isometric_high,
-    isometric_low=isometric_low,
-    time_threshold=time_threshold
-)
+    spatial_error_summary_df = calculate_spatial_error_summary(spatial_error_sets)
 
-upward_perturbation_results = analyze_perturbation_group(
-    trials=upward_trials,
-    sd_factor=sd_factor,
-    time_window=time_window,
-    mean_spatial_error_isometric_trials=isometric_thresholds['mean_high'],
-    sd_spatial_error_isometric_trials=isometric_thresholds['sd_high'],
-    direction='Upward'
-)
-
-downward_perturbation_results = analyze_perturbation_group(
-    trials=downward_trials,
-    sd_factor=sd_factor,
-    time_window=time_window,
-    mean_spatial_error_isometric_trials=isometric_thresholds['mean_low'],
-    sd_spatial_error_isometric_trials=isometric_thresholds['sd_low'],
-    direction='Downward'
-)
-
-upward_perturbations_fig = create_perturbation_figure(
-    analyzed_trials=upward_perturbation_results,
-    figure_title=f'{ID} - Upward Perturbations'
-)
-
-downward_perturbations_fig = create_perturbation_figure(
-    analyzed_trials=downward_perturbation_results,
-    figure_title=f'{ID} - Downward Perturbations'
-)
-
-perturbation_force_target_data = create_perturbation_force_target_data_for_javascript(
-    upward_perturbation_results=upward_perturbation_results,
-    downward_perturbation_results=downward_perturbation_results
-)
+    spatial_error_data = create_spatial_error_data_for_javascript(spatial_error_sets)
 
 
-# =========================
-# LOAD AND CREATE HEMOGLOBIN FIGURES
-# =========================
-hemoglobin_data, hemoglobin_fs, hemoglobin_training_sets = load_hemoglobin_training_sets(
-    brain_directory=brain_directory,
-    artinis_file_name=artinis_file_name
-)
+    # =========================
+    # LOAD AND ANALYZE PERTURBATIONS
+    # =========================
+    upward_trials, downward_trials, isometric_high, isometric_low = load_perturbation_trials(
+        grip_directory=grip_directory,
+        sampling_frequency=sampling_frequency,
+        low_pass_filter_frequency=low_pass_filter_frequency
+    )
 
-hemoglobin_training_figures = create_all_hemoglobin_training_figures(
-    training_sets=training_sets,
-    hemoglobin_training_sets=hemoglobin_training_sets,
-    fs=hemoglobin_fs
-)
+    isometric_thresholds = calculate_isometric_thresholds(
+        isometric_high=isometric_high,
+        isometric_low=isometric_low,
+        time_threshold=time_threshold,
+        participant_id=ID,
+    )
+
+    upward_perturbation_results = analyze_perturbation_group(
+        trials=upward_trials,
+        sd_factor=sd_factor,
+        time_window=time_window,
+        mean_spatial_error_isometric_trials=isometric_thresholds['mean_high'],
+        sd_spatial_error_isometric_trials=isometric_thresholds['sd_high'],
+        direction='Upward'
+    )
+
+    downward_perturbation_results = analyze_perturbation_group(
+        trials=downward_trials,
+        sd_factor=sd_factor,
+        time_window=time_window,
+        mean_spatial_error_isometric_trials=isometric_thresholds['mean_low'],
+        sd_spatial_error_isometric_trials=isometric_thresholds['sd_low'],
+        direction='Downward'
+    )
+
+    upward_perturbations_fig = create_perturbation_figure(
+        analyzed_trials=upward_perturbation_results,
+        figure_title=f'{ID} - Upward Perturbations'
+    )
+
+    downward_perturbations_fig = create_perturbation_figure(
+        analyzed_trials=downward_perturbation_results,
+        figure_title=f'{ID} - Downward Perturbations'
+    )
+
+    perturbation_force_target_data = create_perturbation_force_target_data_for_javascript(
+        upward_perturbation_results=upward_perturbation_results,
+        downward_perturbation_results=downward_perturbation_results
+    )
 
 
-# =========================
-# CREATE HTML REPORT
-# =========================
-html_parts = []
+    # =========================
+    # LOAD AND CREATE HEMOGLOBIN FIGURES
+    # =========================
+    hemoglobin_data, hemoglobin_fs, hemoglobin_training_sets = load_hemoglobin_training_sets(
+        brain_directory=brain_directory,
+        artinis_file_name=artinis_file_name
+    )
 
-html_parts.append(f"""
+    hemoglobin_training_figures = create_all_hemoglobin_training_figures(
+        training_sets=training_sets,
+        hemoglobin_training_sets=hemoglobin_training_sets,
+        fs=hemoglobin_fs
+    )
+
+
+    # =========================
+    # CREATE HTML REPORT
+    # =========================
+    html_parts = []
+
+    html_parts.append(f"""
 <!DOCTYPE html>
 <html>
 <head>
@@ -1715,6 +1788,7 @@ html_parts.append(f"""
             <li><a href="#basic-information">Basic Information</a></li>
             <li><a href="#training-section">Training Sets Overview</a></li>
             <li><a href="#spatial-error-summary-section">Spatial Error Summary</a></li>
+            <li><a href="#isometric-force-section">Isometric Force and Targets</a></li>
             <li><a href="#upward-perturbations-section">Upward Perturbations</a></li>
             <li><a href="#downward-perturbations-section">Downward Perturbations</a></li>
             <li><a href="#hemoglobin-training-section">Hemoglobin activity during training sets</a></li>
@@ -1729,12 +1803,12 @@ html_parts.append(f"""
 """)
 
 
-# =========================
-# PAGE 1: TRAINING SETS FIGURE
-# =========================
-training_overview_fig = create_training_overview_figure(training_sets)
+    # =========================
+    # PAGE 1: TRAINING SETS FIGURE
+    # =========================
+    training_overview_fig = create_training_overview_figure(training_sets, ID)
 
-html_parts.append("""
+    html_parts.append("""
     <section id="training-section" class="figure-section">
         <h2>Training Sets Overview</h2>
         <p class="small-text">
@@ -1742,46 +1816,59 @@ html_parts.append("""
         </p>
 """)
 
-training_fig_html = pio.to_html(
-    training_overview_fig,
-    full_html=False,
-    include_plotlyjs=True,
-    div_id='training_overview_plot',
-    config={
-        'scrollZoom': True,
-        'displayModeBar': True,
-        'responsive': True
-    }
-)
+    training_fig_html = pio.to_html(
+        training_overview_fig,
+        full_html=False,
+        include_plotlyjs=True,
+        div_id='training_overview_plot',
+        config={
+            'scrollZoom': True,
+            'displayModeBar': True,
+            'responsive': True
+        }
+    )
 
-html_parts.append(training_fig_html)
+    html_parts.append(training_fig_html)
 
-html_parts.append("""
+    html_parts.append("""
         <p class="back-to-top"><a href="#top">Back to top</a></p>
     </section>
 """)
 
 
-# =========================
-# PAGE 2: SPATIAL ERROR SUMMARY
-# =========================
-spatial_error_summary_fig = create_spatial_error_summary_figure(spatial_error_summary_df)
+    # =========================
+    # PAGE 2: SPATIAL ERROR SUMMARY
+    # =========================
+    spatial_error_summary_fig = create_spatial_error_summary_figure(spatial_error_summary_df, ID)
 
-add_plotly_figure_to_report(
-    html_parts=html_parts,
-    title='Spatial Error Summary',
-    fig=spatial_error_summary_fig,
-    div_id='spatial_error_summary_plot',
-    section_id='spatial-error-summary-section',
-    include_plotlyjs=False,
-    page_class='new-report-page'
-)
+    add_plotly_figure_to_report(
+        html_parts=html_parts,
+        title='Spatial Error Summary',
+        fig=spatial_error_summary_fig,
+        div_id='spatial_error_summary_plot',
+        section_id='spatial-error-summary-section',
+        include_plotlyjs=False,
+        page_class='new-report-page'
+    )
 
 
-# =========================
-# PAGE 3: UPWARD PERTURBATIONS
-# =========================
-html_parts.append("""
+    isometric_force_fig = create_isometric_force_figure(
+        grip_directory, isometric_high, isometric_low, isometric_thresholds, participant_id=ID
+    )
+    add_plotly_figure_to_report(
+        html_parts=html_parts,
+        title="Isometric Force and Targets",
+        fig=isometric_force_fig,
+        div_id="isometric_force_plot",
+        section_id="isometric-force-section",
+        include_plotlyjs=False,
+        page_class="new-report-page",
+    )
+
+    # =========================
+    # PAGE 3: UPWARD PERTURBATIONS
+    # =========================
+    html_parts.append("""
     <section id="upward-perturbations-section" class="new-report-page">
         <h2>Upward Perturbations</h2>
         <p class="small-text">
@@ -1793,30 +1880,30 @@ html_parts.append("""
         </p>
 """)
 
-upward_perturbations_fig_html = pio.to_html(
-    upward_perturbations_fig,
-    full_html=False,
-    include_plotlyjs=False,
-    div_id='upward_perturbations_plot',
-    config={
-        'scrollZoom': True,
-        'displayModeBar': True,
-        'responsive': True
-    }
-)
+    upward_perturbations_fig_html = pio.to_html(
+        upward_perturbations_fig,
+        full_html=False,
+        include_plotlyjs=False,
+        div_id='upward_perturbations_plot',
+        config={
+            'scrollZoom': True,
+            'displayModeBar': True,
+            'responsive': True
+        }
+    )
 
-html_parts.append(upward_perturbations_fig_html)
+    html_parts.append(upward_perturbations_fig_html)
 
-html_parts.append("""
+    html_parts.append("""
         <p class="back-to-top"><a href="#top">Back to top</a></p>
     </section>
 """)
 
 
-# =========================
-# PAGE 4: DOWNWARD PERTURBATIONS
-# =========================
-html_parts.append("""
+    # =========================
+    # PAGE 4: DOWNWARD PERTURBATIONS
+    # =========================
+    html_parts.append("""
     <section id="downward-perturbations-section" class="new-report-page">
         <h2>Downward Perturbations</h2>
         <p class="small-text">
@@ -1828,30 +1915,30 @@ html_parts.append("""
         </p>
 """)
 
-downward_perturbations_fig_html = pio.to_html(
-    downward_perturbations_fig,
-    full_html=False,
-    include_plotlyjs=False,
-    div_id='downward_perturbations_plot',
-    config={
-        'scrollZoom': True,
-        'displayModeBar': True,
-        'responsive': True
-    }
-)
+    downward_perturbations_fig_html = pio.to_html(
+        downward_perturbations_fig,
+        full_html=False,
+        include_plotlyjs=False,
+        div_id='downward_perturbations_plot',
+        config={
+            'scrollZoom': True,
+            'displayModeBar': True,
+            'responsive': True
+        }
+    )
 
-html_parts.append(downward_perturbations_fig_html)
+    html_parts.append(downward_perturbations_fig_html)
 
-html_parts.append("""
+    html_parts.append("""
         <p class="back-to-top"><a href="#top">Back to top</a></p>
     </section>
 """)
 
 
-# =========================
-# PAGE 5: HEMOGLOBIN ACTIVITY DURING TRAINING SETS
-# =========================
-html_parts.append("""
+    # =========================
+    # PAGE 5: HEMOGLOBIN ACTIVITY DURING TRAINING SETS
+    # =========================
+    html_parts.append("""
     <section id="hemoglobin-training-section" class="new-report-page">
         <h2>Hemoglobin activity during training sets</h2>
         <p class="small-text">
@@ -1861,40 +1948,40 @@ html_parts.append("""
         </p>
 """)
 
-for i, fig in enumerate(hemoglobin_training_figures, start=1):
-    html_parts.append(f"""
+    for i, fig in enumerate(hemoglobin_training_figures, start=1):
+        html_parts.append(f"""
         <div class="brain-figure-subsection">
             <h3>Training Set {i}</h3>
     """)
 
-    fig_html = pio.to_html(
-        fig,
-        full_html=False,
-        include_plotlyjs=False,
-        div_id=f'hemoglobin_training_set_{i}_plot',
-        config={
-            'scrollZoom': True,
-            'displayModeBar': True,
-            'responsive': True
-        }
-    )
+        fig_html = pio.to_html(
+            fig,
+            full_html=False,
+            include_plotlyjs=False,
+            div_id=f'hemoglobin_training_set_{i}_plot',
+            config={
+                'scrollZoom': True,
+                'displayModeBar': True,
+                'responsive': True
+            }
+        )
 
-    html_parts.append(fig_html)
+        html_parts.append(fig_html)
 
-    html_parts.append("""
+        html_parts.append("""
         </div>
     """)
 
-html_parts.append("""
+    html_parts.append("""
         <p class="back-to-top"><a href="#top">Back to top</a></p>
     </section>
 """)
 
 
-# =========================
-# HIDDEN SPATIAL ERROR POPUP
-# =========================
-html_parts.append("""
+    # =========================
+    # HIDDEN SPATIAL ERROR POPUP
+    # =========================
+    html_parts.append("""
     <div id="spatial-error-modal" class="modal">
         <div class="modal-content">
             <span id="close-spatial-error-modal" class="close-button">&times;</span>
@@ -1905,10 +1992,10 @@ html_parts.append("""
 """)
 
 
-# =========================
-# HIDDEN PERTURBATION PERFORMANCE/TARGET POPUP
-# =========================
-html_parts.append("""
+    # =========================
+    # HIDDEN PERTURBATION PERFORMANCE/TARGET POPUP
+    # =========================
+    html_parts.append("""
     <div id="perturbation-force-target-modal" class="modal">
         <div class="modal-content">
             <span id="close-perturbation-force-target-modal" class="close-button">&times;</span>
@@ -1919,22 +2006,22 @@ html_parts.append("""
 """)
 
 
-# =========================
-# JAVASCRIPT FOR CLICK POPUP
-# =========================
-html_parts.append(create_popup_javascript(spatial_error_data))
+    # =========================
+    # JAVASCRIPT FOR CLICK POPUP
+    # =========================
+    html_parts.append(create_popup_javascript(spatial_error_data))
 
-html_parts.append(
-    create_perturbation_force_target_popup_javascript(
-        perturbation_force_target_data=perturbation_force_target_data
+    html_parts.append(
+        create_perturbation_force_target_popup_javascript(
+            perturbation_force_target_data=perturbation_force_target_data
+        )
     )
-)
 
 
-# =========================
-# CLOSE HTML
-# =========================
-html_parts.append("""
+    # =========================
+    # CLOSE HTML
+    # =========================
+    html_parts.append("""
     <div class="card small-text">
         End of report.
         <br>
@@ -1946,12 +2033,28 @@ html_parts.append("""
 """)
 
 
-# =========================
-# SAVE REPORT
-# =========================
-with open(report_path, 'w', encoding='utf-8') as f:
-    f.write('\n'.join(html_parts))
+    # =========================
+    # SAVE REPORT
+    # =========================
+    with open(report_path, 'w', encoding='utf-8') as f:
+        f.write('\n'.join(html_parts))
 
-print('HTML report saved here:')
-print(report_path)
-print('The report was not opened automatically.')
+    print('HTML report saved here:')
+    print(report_path)
+    print('The report was not opened automatically.')
+
+def main():
+    save_directory.mkdir(parents=True, exist_ok=True)
+    skipped = []
+    for ID in participant_ids:
+        try:
+            generate_participant_report(ID)
+        except FileNotFoundError as error:
+            skipped.append(ID)
+            print(f"Skipping {ID}. {error}", flush=True)
+    if skipped:
+        print("Reports skipped because input files were missing: " + ", ".join(skipped))
+
+
+if __name__ == "__main__":
+    main()

@@ -2,25 +2,37 @@
 
 from html import escape
 from itertools import combinations
+from urllib.parse import quote
 
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 from plotly.colors import hex_to_rgb
+from plotly.subplots import make_subplots
 from scipy.stats import f_oneway, t
 
 from User_analysis_brain_final_reports import (
-    DATA_ROOT, GROUP_ORDER, make_pairwise_comparison,
-    pink_color, read_workbook_snapshot, sine_color, white_color,
+    DATA_ROOT, export_plot_png, make_pairwise_comparison, read_workbook_snapshot,
 )
 
-perturbation_html = False
+import User_graph_settings as graphs
+from User_graph_settings import GROUP_ORDER, pink_color, sine_color, white_color
+from User_graph_settings import (
+    asterisk_size_px, perturbation_asterisk_y_offset, pink_asterisk_size_px,
+    sine_asterisk_size_px, training_asterisk_y_offset, training_asterisk_y_spacing,
+    white_asterisk_size_px,
+)
+
+perturbation_html = True
 force_output_accuracy_html = True
-perturbation_show_datapoints = False
+save_graphs_to_png = True
+
+perturbation_show_datapoints = True
 perturbation_show_ID = False
 training_show_datapoints = False
 
 RESULTS = DATA_ROOT.parent / "Results"
+PNG_DIRECTORY = DATA_ROOT.parent / "Figures" / "Results"
 PERTURBATION_SOURCE = "Perturbation_results_SD_factor_3_Asymptote_0.95.xlsx"
 TRAINING_SOURCE = "Training_results.xlsx"
 VARIABLE = "Normalized Average Spatial Error"
@@ -47,7 +59,8 @@ def tint(group, alpha):
 
 
 def marker(group):
-    return {"color": COLORS[group], "size": 7, "line": {"color": outline(group), "width": 1}}
+    return {"color": COLORS[group], "size": graphs.point_size,
+            "line": {"color": outline(group), "width": graphs.point_outline_width}}
 
 
 def table(headers, rows):
@@ -77,39 +90,72 @@ def perturbation_data(data, direction):
     return result.loc[np.isfinite(result["Value"])]
 
 
-def perturbation_boxplot(data, significant_pairs):
-    figure = go.Figure()
-    for group in GROUP_ORDER:
+def asterisk_font(color):
+    return {"color": color, "size": asterisk_size_px, "family": graphs.font_family}
+
+
+def asterisk_svg(color, *, outlined=False):
+    border = 'stroke="black" stroke-width="2" stroke-linejoin="round" paint-order="stroke fill"' if outlined else ""
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">'
+        '<text x="18" y="21" text-anchor="middle" dominant-baseline="central" '
+        f'font-family="{escape(graphs.font_family, quote=True)}" font-size="30" '
+        f'fill="{color}" {border}>*</text></svg>'
+    )
+    return "data:image/svg+xml," + quote(svg)
+
+
+def add_perturbation_panel(figure, data, significant_pairs, column):
+    for position, group in enumerate(GROUP_ORDER):
         rows = data.loc[data["Group"] == group]
         if rows.empty:
             continue
         figure.add_box(
-            x=[group] * len(rows), y=rows["Value"], name=group,
+            x=[position] * len(rows), y=rows["Value"], name=group,
             boxpoints="all" if perturbation_show_datapoints else False,
             jitter=0.28, pointpos=0, marker=marker(group), line={"color": outline(group)},
-            fillcolor=COLORS[group] if group == "White" else tint(group, 0.24),
+            fillcolor=COLORS[group] if group == "White" else tint(group, graphs.group_box_fill_opacity),
             text=rows["ID"] if perturbation_show_ID else None,
             hovertemplate=("%{text}<br>" if perturbation_show_ID else "") + "%{y:.2f}%<extra>" + group + "</extra>",
-        )
-    figure.add_hline(y=0, line_dash="dot", line_color="#64748b")
-    figure.update_xaxes(title_text="Group", categoryorder="array", categoryarray=GROUP_ORDER)
-    figure.update_yaxes(title_text="Change in adaptation time (%)")
+            showlegend=False,
+            row=1, col=column)
+    figure.add_hline(y=0, line_dash="dot", line_color="#64748b", row=1, col=column, exclude_empty_subplots=False)
+    figure.update_xaxes(title_text="Group", tickmode="array", tickvals=list(range(len(GROUP_ORDER))),
+                        ticktext=GROUP_ORDER, range=[-0.5, len(GROUP_ORDER) - 0.5], row=1, col=column)
+    figure.update_yaxes(title_text="Change in adaptation time (%)", row=1, col=column)
     if significant_pairs:
         low = min(0, data["Value"].min())
         high = max(0, data["Value"].max())
         gap = max(1, (high - low) * 0.075)
+        offset = gap * 0.45 if perturbation_asterisk_y_offset is None else perturbation_asterisk_y_offset
         for level, (a, b) in enumerate(significant_pairs, start=1):
             y = high + gap * level
+            a, b = GROUP_ORDER.index(a), GROUP_ORDER.index(b)
             foot = y - gap * 0.28
             for x0, x1, y0, y1 in ((a, b, y, y), (a, a, foot, y), (b, b, foot, y)):
                 figure.add_shape(type="line", x0=x0, x1=x1, y0=y0, y1=y1,
-                                 line={"color": "#000000", "width": 1.4})
-            figure.add_annotation(
-                x=(GROUP_ORDER.index(a) + GROUP_ORDER.index(b)) / 2, y=y + gap * 0.14,
-                text="*", showarrow=False, yanchor="bottom", font={"color": "#000000", "size": 20},
+                                 line={"color": "#000000", "width": 1.4}, row=1, col=column)
+            figure.add_scatter(
+                x=[(a + b) / 2], y=[y + offset], mode="text", text=["*"],
+                textposition="middle center", textfont=asterisk_font("#000000"),
+                showlegend=False, hoverinfo="skip", row=1, col=column,
             )
-        figure.update_yaxes(range=[low - gap, high + gap * (len(significant_pairs) + 1.3)])
-    figure.update_layout(template="plotly_white", height=395, margin={"t": 22})
+        top = high + gap * len(significant_pairs) + max(0, offset)
+        headroom = max(gap, (top - low) * asterisk_size_px / 320)
+        figure.update_yaxes(range=[low - gap, top + headroom], row=1, col=column)
+
+
+def perturbation_figure(panels):
+    figure = make_subplots(rows=1, cols=2, subplot_titles=("Downward", "Upward"),
+                           horizontal_spacing=0.15)
+    for column, (data, significant_pairs) in enumerate(panels, start=1):
+        add_perturbation_panel(figure, data, significant_pairs, column)
+    figure.update_layout(**graphs.layout_style, height=graphs.perturbation_plot_height,
+                         title={"text": "Change in Adaptation Time After Practice", "x": 0.5},
+                         margin={"t": 78})
+    figure.update_xaxes(**graphs.x_axis_style)
+    figure.update_yaxes(**graphs.y_axis_style)
+    figure.update_annotations(font_size=graphs.subplot_title_font_size)
     return figure
 
 
@@ -157,7 +203,7 @@ def training_rows(data):
     return long.loc[np.isfinite(long["change"])].rename(columns={"ID": "participant", "Group": "group"})
 
 
-def training_plot(data):
+def training_plot(data, significant_by_group):
     figure = go.Figure()
     for group in GROUP_ORDER:
         rows = data.loc[data["group"] == group]
@@ -167,7 +213,7 @@ def training_plot(data):
         hi = stats["mean"] + stats["sem"]
         figure.add_scatter(x=x, y=lo, mode="lines", line={"width": 0},
                            legendgroup=group, hoverinfo="skip", showlegend=False)
-        figure.add_scatter(x=x, y=hi, mode="lines", fill="tonexty", fillcolor=tint(group, 0.12),
+        figure.add_scatter(x=x, y=hi, mode="lines", fill="tonexty", fillcolor=tint(group, graphs.sem_opacity[group]),
                            line={"width": 0}, legendgroup=group, hoverinfo="skip", showlegend=False)
         if training_show_datapoints:
             figure.add_scatter(
@@ -183,9 +229,56 @@ def training_plot(data):
             line={"color": COLORS[group], "width": 2.2}, marker=marker(group),
             hovertemplate="Set %{x}<br>%{y:.3f}% MVC<extra>%{fullData.name}</extra>",
         )
+    if any(significant_by_group.values()):
+        bands = data.groupby(["group", "set"])["change"].agg(["mean", "sem"])
+        upper = (bands["mean"] + bands["sem"].fillna(0)).groupby("set").max()
+        lower = (bands["mean"] - bands["sem"].fillna(0)).min()
+        if training_show_datapoints:
+            upper = upper.combine(data.groupby("set")["change"].max(), max)
+            lower = min(lower, data["change"].min())
+        step = max(0.1, (upper.max() - lower) * 0.075)
+        offset = step if training_asterisk_y_offset is None else training_asterisk_y_offset
+        spacing = step if training_asterisk_y_spacing is None else training_asterisk_y_spacing
+        levels = dict.fromkeys(upper.index, 0)
+        marker_positions = []
+        marker_images = []
+        sizes = {"Sine": sine_asterisk_size_px, "Pink": pink_asterisk_size_px,
+                 "White": white_asterisk_size_px}
+        for group, sets in significant_by_group.items():
+            if not sets:
+                continue
+            for number in sets:
+                levels[number] += 1
+            y = [upper[number] + offset + spacing * (levels[number] - 1) for number in sets]
+            marker_positions.extend(y)
+            hover = "Set %{x}<br>Helmert contrast: p < .05<extra>%{fullData.name}</extra>"
+            size = asterisk_size_px if sizes[group] is None else sizes[group]
+            marker_images.extend((group, number, value, size) for number, value in zip(sets, y, strict=True))
+            figure.add_scatter(
+                x=sets, y=y, mode="markers", marker={"size": size, "opacity": 0},
+                name=group, legendgroup=group, showlegend=False, hovertemplate=hover,
+            )
+        top = max(upper.max(), max(marker_positions))
+        bottom = min(lower, min(marker_positions)) - step
+        largest_size = max(size for _, _, _, size in marker_images)
+        headroom = max(step, (top - bottom) * largest_size / max(1, graphs.training_plot_height - 113))
+        ceiling = top + headroom
+        figure.update_yaxes(range=[bottom, ceiling])
+        for group, number, y, size in marker_images:
+            figure.add_layout_image(
+                source=asterisk_svg(COLORS[group], outlined=group == "White"),
+                xref="x", yref="y", x=number, y=y,
+                sizex=max(0.65, 0.65 * size / 30),
+                sizey=(ceiling - bottom) * 36 * (size / 30) / max(1, graphs.training_plot_height - 113),
+                xanchor="center", yanchor="middle", sizing="contain", layer="above",
+            )
     figure.update_xaxes(title_text="Training set", tickmode="linear", tick0=1, dtick=1)
     figure.update_yaxes(title_text="Normalized average spatial error (% MVC)")
-    figure.update_layout(template="plotly_white", height=395, margin={"t": 22})
+    figure.update_layout(**graphs.layout_style, height=graphs.training_plot_height,
+                         title={"text": "Force Tracking Accuracy Across Training", "x": 0.5},
+                         margin={"t": 60})
+    figure.update_xaxes(**graphs.x_axis_style)
+    figure.update_yaxes(**graphs.y_axis_style)
     return figure
 
 
@@ -198,6 +291,7 @@ def helmert_statistics(data):
         columns={"participant": "ID", "group": "Group"}
     )
     sections = []
+    significant_by_group = {}
     for group in GROUP_ORDER:
         scores = complete.loc[complete.index.get_level_values("group") == group]
         n = len(scores)
@@ -208,34 +302,34 @@ def helmert_statistics(data):
             differences = scores[number] - scores.loc[:, number + 1:].mean(axis=1)
             mean = differences.mean() if n else None
             se = differences.sem() if n > 1 else np.nan
-            statistic = p = adjusted = None
+            statistic = p = None
             interval = "—"
             if np.isfinite(se) and se > 0:
                 statistic = mean / se
                 p = float(2 * t.sf(abs(statistic), n - 1))
-                adjusted = min(1.0, 9 * p)
-                margin = float(t.isf(0.05 / 18, n - 1) * se)
+                margin = float(t.isf(0.025, n - 1) * se)
                 interval = f"[{mean - margin:.3f}, {mean + margin:.3f}]"
-                if adjusted < 0.05:
+                if p < 0.05:
                     significant_sets.append(number)
             else:
                 unavailable = True
             rows.append((
                 f"Set {number} vs. mean of sets {number + 1}–10" if number < 9 else "Set 9 vs. Set 10",
                 "—" if mean is None else f"{mean:.3f}", interval, max(n - 1, 0) if n > 1 else "—",
-                display_p(statistic), display_p(p), display_p(adjusted),
+                display_p(statistic), display_p(p),
             ))
+        significant_by_group[group] = significant_sets
         if significant_sets:
             last = significant_sets[-1]
             summary = f"Last detected difference from later sets: Set {last}."
         elif unavailable:
             summary = "No significant contrasts among those that could be tested."
         else:
-            summary = "None of the nine contrasts met the adjusted significance criterion."
+            summary = "None of the nine contrasts had p < .05."
         sections.append(
             f"<h3>{escape(group)} (n = {n})</h3><p>{summary}</p>"
-            + table(("Contrast", "Difference (% MVC)", "Simultaneous 95% CI", "df",
-                     "t", "p", "Bonferroni p"), rows)
+            + table(("Contrast", "Difference (% MVC)", "95% CI", "df",
+                     "t", "p"), rows)
         )
     subject_means = complete.mean(axis=1)
     groups = subject_means.index.get_level_values("group")
@@ -261,7 +355,7 @@ def helmert_statistics(data):
     return (
         "<h2>Forward Helmert contrasts by group</h2>" + "".join(sections)
         + "<h2>Between-group comparisons averaged across sets</h2>" + group_table,
-        roster_data,
+        roster_data, significant_by_group,
     )
 
 
@@ -292,36 +386,42 @@ th:first-child, td:first-child {{ text-align: left; }}
 def main():
     if perturbation_html:
         workbook = load_results(PERTURBATION_SOURCE)
-        sections = []
-        for index, direction in enumerate(("Down", "Up")):
+        sections, panels = [], []
+        for direction, title in (("Down", "Downward"), ("Up", "Upward")):
             data = perturbation_data(workbook, direction)
             statistics, significant_pairs = perturbation_statistics(data)
-            content = report_section(
-                perturbation_boxplot(data, significant_pairs), statistics, data,
-                include_plotlyjs=index == 0,
+            panels.append((data, significant_pairs))
+            sections.append(
+                f"<section><h2>{title} perturbations</h2>{statistics}"
+                f"<h3>Participants included in the analysis</h3>{roster(data)}</section>"
             )
-            direction_title = "Downward" if direction == "Down" else "Upward"
-            sections.append(f"<section><h2>{direction_title} perturbations</h2>{content}</section>")
+        figure = perturbation_figure(panels)
+        if save_graphs_to_png:
+            export_plot_png(figure, PNG_DIRECTORY / "force_perturbation_percentage.png")
+        chart = figure.to_html(full_html=False, include_plotlyjs=True)
         write_report(
             "force_perturbation_percentage_anova.html", "Perturbation adaptation",
             "Median adaptation times use the SD × 3 criterion. Improvement is 100 × (pre − post) / pre. "
             "Positive values indicate shorter adaptation times after practice. Each direction has its own one-way group ANOVA. "
             "For significant ANOVAs, Bonferroni adjusts the three pairwise group comparisons within that direction. An asterisk marks a pair with adjusted p < .05.",
-            "".join(sections),
+            chart + "".join(sections),
         )
     if force_output_accuracy_html:
         data = training_rows(load_results(TRAINING_SOURCE))
-        statistics, roster_data = helmert_statistics(data)
+        statistics, roster_data, significant_by_group = helmert_statistics(data)
+        figure = training_plot(data, significant_by_group)
+        if save_graphs_to_png:
+            export_plot_png(figure, PNG_DIRECTORY / "force_training_normalized_spatial_error.png")
         write_report(
             "force_training_normalized_spatial_error_helmert.html", "Force output accuracy during training",
             "The plot shows mean normalized spatial error and SEM at each set. "
             "Forward Helmert contrasts compare each set with the mean of all later sets, "
             "using paired observations from participants with all ten sets within each group. "
-            "Bonferroni adjusts the nine tests within each group. Positive differences indicate larger error in the earlier set. "
+            "Asterisks mark unadjusted Helmert p < .05 in the corresponding group color. Positive differences indicate larger error in the earlier set. "
             "Between-group comparisons use each participant’s mean across all ten sets, "
             "with two-sided Welch tests and Bonferroni adjustment across the three group pairs. "
             "The Helmert contrasts show where differences were detected. Establishing a plateau would require a prespecified equivalence margin.",
-            report_section(training_plot(data), statistics, roster_data),
+            report_section(figure, statistics, roster_data),
         )
 
 

@@ -5,6 +5,7 @@ from html import escape
 from io import BytesIO
 from itertools import combinations
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from plotly.colors import hex_to_rgb
 from plotly.subplots import make_subplots
 from scipy.stats import f
@@ -18,17 +19,19 @@ import pandas as pd
 import plotly.graph_objects as go
 
 
+import User_graph_settings as graphs
+from User_graph_settings import GROUP_ORDER, pink_color, sine_color, white_color
+
 # HTML output settings
 create_participant_reports = False
 create_group_results = True
+save_results_excel = False  # True recalculates and refreshes the results workbook.
+save_graphs_to_png = True
 
 
 # Box plot settings
 show_datapoints = False
-pink_color = "#D95690"
-white_color = "#FFFFFF"
-sine_color = "#000000"
-GROUP_ORDER = ("Sine", "Pink", "White")
+
 
 
 # Paths, channel definitions, and analysis settings
@@ -93,6 +96,8 @@ BRAIN_FILTER_PADDING_SECONDS = 60
 BRAIN_FILTER_HIGH = 0.30
 BRAIN_FILTER_LOW = 0.01
 RESULTS_DIRECTORY = DATA_ROOT.parent / "Results" / "Hemoglobins"
+PNG_DIRECTORY = DATA_ROOT.parent / "Figures" / "Results"
+RESULTS_WORKBOOK = RESULTS_DIRECTORY / "hemoglobin_pre10s_trial0to30s_results.xlsx"
 SUMMARY_NAME = "regressed_hemoglobin_pre10s_trial0to30s_anova.html"
 UNITS = "Artinis concentration units"
 PLOT_HZ = 10
@@ -549,7 +554,11 @@ def plot_set_regression(set_data, baseline_start, split, stop):
     figure.add_vline(x=split, line_dash="dash", line_color="#64748b")
     figure.update_xaxes(range=[-10, stop])
     figure.update_xaxes(title_text="Seconds from training onset", row=4)
-    figure.update_layout(template="plotly_white", height=1120, legend={"orientation": "h", "y": 1.07})
+    figure.update_layout(**graphs.layout_style, height=graphs.hemoglobin_participant_plot_height,
+                         legend={"orientation": "h", "y": 1.07})
+    figure.update_xaxes(**graphs.x_axis_style)
+    figure.update_yaxes(**graphs.y_axis_style)
+    figure.update_annotations(font_size=graphs.subplot_title_font_size)
     table = (
         "<table><thead><tr><th>Channel</th><th>Baseline samples</th><th>Comparison samples</th>"
         "<th>Long change before</th><th>Long change after</th><th>Short coefficient</th>"
@@ -605,8 +614,8 @@ The curves are thinned for display only.</p>
 
 # Regional hemoglobin change
 
-def calculate_change(set_data, corrected, side, species, transmitters, start, split, stop):
-    """Sum constituent curves per transmitter and average across clean channels."""
+def calculate_change(set_data, corrected, side, species, transmitters, start, split, stop, *, task_start=None):
+    """Subtract the baseline mean from the selected task mean across clean channels."""
     keys = [(side, tx, name) for tx in transmitters for name in species]
     if any(corrected[key] is None for key in keys):
         return {"change": None, "baseline_samples": 0, "training_samples": 0}
@@ -624,8 +633,9 @@ def calculate_change(set_data, corrected, side, species, transmitters, start, sp
     fs = set_data["Sampling Frequency"]
     relative = np.arange(signals.shape[1]) - set_data["Training Start Index In Set"]
     first, boundary, last = (round(time * fs) for time in (start, split, stop))
+    task_first = boundary if task_start is None else round(task_start * fs)
     baseline = clean & (relative >= first) & (relative < boundary)
-    training = clean & (relative >= boundary) & (relative < last)
+    training = clean & (relative >= task_first) & (relative < last)
     change = None
     if baseline.any() and training.any():
         baseline_mean = signals[:, baseline].mean(axis=0).mean()
@@ -774,8 +784,9 @@ def plot_signal_changes(
             boxpoints="all" if show_datapoints else False,
             jitter=0.28,
             pointpos=0,
-            fillcolor=color if group == "White" else f"rgba{(*hex_to_rgb(color), 0.24)}",
-            marker={"color": color, "size": 7, "line": {"color": outline, "width": 1}},
+            fillcolor=color if group == "White" else f"rgba{(*hex_to_rgb(color), graphs.group_box_fill_opacity)}",
+            marker={"color": color, "size": graphs.point_size,
+                    "line": {"color": outline, "width": graphs.point_outline_width}},
             line={"color": outline},
             customdata=[
                 [row["participant"], *(row[key] for key, _ in hover_fields)]
@@ -798,19 +809,51 @@ def plot_signal_changes(
     )
     figure.update_yaxes(title_text=y_title or f"Change from baseline ({units})")
     figure.update_layout(
-        template="plotly_white", boxmode="group", height=395, margin={"t": 22}
+        **graphs.layout_style, boxmode="group", height=graphs.hemoglobin_boxplot_height, margin={"t": 22}
     )
+    figure.update_xaxes(**graphs.x_axis_style)
+    figure.update_yaxes(**graphs.y_axis_style)
     return figure
 
 
 # Rendering the outcome panels
+
+def export_plot_png(figure, path):
+    """Render at print resolution and record the DPI in the PNG metadata."""
+    from PIL import Image
+
+    png = figure.to_image(
+        format="png", width=graphs.png_width_px, height=figure.layout.height or 450, scale=graphs.png_dpi / 96
+    )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with Image.open(BytesIO(png)) as image:
+        image.save(path, dpi=(graphs.png_dpi, graphs.png_dpi))
+
 
 def render_baseline_panel(outcomes, groups, include_plotlyjs):
     anovas = {name: mixed_anova(rows, groups) for name, rows in outcomes.items()}
     format_tables = partial(format_group_tables, units=UNITS)
     sections = []
     for name, rows in outcomes.items():
-        chart = plot_signal_changes(rows, groups, UNITS).to_html(
+        figure = plot_signal_changes(
+            rows, groups, UNITS, y_title=f"Change from baseline<br>({UNITS})"
+        )
+        side, measure = name.split(maxsplit=1)
+        measure_name = {
+            "O₂Hb": "Oxygenated Hemoglobin",
+            "HHb": "Deoxygenated Hemoglobin",
+            "HbT": "Total Hemoglobin",
+        }[measure]
+        title = f"Change in {measure_name} From Baseline ({side} Side)"
+        figure.update_layout(
+            title={"text": title, "x": 0.5, "xanchor": "center"},
+            margin={"l": 105, "t": 62, "b": 65},
+        )
+        figure.update_yaxes(automargin=True, title_standoff=10)
+        if save_graphs_to_png:
+            signal = name.replace("₂", "2").replace(" ", "_").lower()
+            export_plot_png(figure, PNG_DIRECTORY / f"hemoglobin_{signal}.png")
+        chart = figure.to_html(
             full_html=False, include_plotlyjs=include_plotlyjs
         )
         include_plotlyjs = False
@@ -826,13 +869,19 @@ def render_baseline_panel(outcomes, groups, include_plotlyjs):
 
 # Report generation
 
-def append_set_results(outcomes, participant, number, data):
+def correct_set_channels(data):
+    """Fit the matched short channels using the original baseline and full task window."""
     _, start, split, stop = BASELINE
-    corrected = {
+    return {
         (side, tx, species): fit_matched_channel(data, side, tx, species, start, split, stop)["adjusted"]
         for side, species, transmitters in CHANNEL_GROUPS
         for tx in transmitters
     }
+
+
+def append_set_results(outcomes, participant, number, data):
+    _, start, split, stop = BASELINE
+    corrected = correct_set_channels(data)
     for signal, args in SIGNALS.items():
         outcomes[signal].append({
             "participant": participant, "group": data["Group"], "set": number,
@@ -892,15 +941,49 @@ sets 1–10. Set and interaction tests use Greenhouse–Geisser correction. Foll
     return path
 
 
-def main():
-    if not (create_participant_reports or create_group_results):
-        print("Both HTML outputs are disabled.")
-        return
+def write_results_workbook(outcomes, exclusions, missing):
+    columns = ["signal", "participant", "group", "set", "change", "baseline_samples", "training_samples"]
+    results = pd.DataFrame(
+        [{"signal": name, **row} for name, rows in outcomes.items() for row in rows],
+        columns=columns,
+    )
+    tsi_exclusions = pd.DataFrame(
+        [(participant, *failure) for participant, failure in exclusions.items()],
+        columns=["participant", "set", "side", "minimum_fit_factor"],
+    )
+    RESULTS_WORKBOOK.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=RESULTS_WORKBOOK.parent) as temp:
+        path = Path(temp) / RESULTS_WORKBOOK.name
+        with pd.ExcelWriter(path, engine="openpyxl") as writer:
+            results.to_excel(writer, sheet_name="Hemoglobin changes", index=False)
+            tsi_exclusions.to_excel(writer, sheet_name="TSI exclusions", index=False)
+            pd.DataFrame({"participant": missing}).to_excel(writer, sheet_name="Missing recordings", index=False)
+        path.replace(RESULTS_WORKBOOK)
+    return RESULTS_WORKBOOK
+
+
+def read_results_workbook():
+    with read_workbook_snapshot(RESULTS_WORKBOOK) as workbook:
+        sheets = pd.read_excel(workbook, sheet_name=None, engine="openpyxl")
+    results = sheets["Hemoglobin changes"]
+    outcomes = dict.fromkeys(SIGNALS)
+    for signal in outcomes:
+        rows = results.loc[results["signal"] == signal].drop(columns="signal")
+        outcomes[signal] = rows.astype(object).where(rows.notna(), None).to_dict("records")
+    groups = [group for group in GROUP_ORDER if group in set(results["group"])]
+    exclusions = {
+        row.participant: (row.set, row.side, row.minimum_fit_factor)
+        for row in sheets["TSI exclusions"].itertuples(index=False)
+    }
+    missing = sheets["Missing recordings"]["participant"].tolist()
+    return outcomes, groups, exclusions, missing
+
+
+def analyze_recordings():
     if create_participant_reports:
         OUTPUT_DIRECTORY.mkdir(parents=True, exist_ok=True)
     participants = read_included_participants(PARTICIPANTS_FILE)
     outcomes = {signal: [] for signal in SIGNALS}
-    groups = set()
     exclusions = {}
     missing = []
     for folder in iter_included_participant_folders(DATA_DIRECTORY, participants):
@@ -920,16 +1003,29 @@ def main():
             print(f"Skipping {folder.name}. TSI fit factor below {TSI_FIT_FACTOR_THRESHOLD}%.", flush=True)
             continue
         sets = prepare_participant_sets(folder, recording=recording)
-        if create_group_results:
+        if save_results_excel:
             for number, data in sets.items():
-                groups.add(data["Group"])
                 append_set_results(outcomes, folder.name, number, data)
         if create_participant_reports:
             path = write_regression_report(folder.name, sets, OUTPUT_DIRECTORY)
             print(f"Saved {path}", flush=True)
+    if save_results_excel:
+        print(f"Saved {write_results_workbook(outcomes, exclusions, missing)}")
+
+
+def main():
+    if not (create_participant_reports or create_group_results or save_results_excel):
+        print("All outputs are disabled.")
+        return
+    if create_group_results and not save_results_excel and not RESULTS_WORKBOOK.is_file():
+        raise FileNotFoundError(
+            f"{RESULTS_WORKBOOK} does not exist. Set save_results_excel = True once to build it."
+        )
+    if create_participant_reports or save_results_excel:
+        analyze_recordings()
     if create_group_results:
-        ordered_groups = [group for group in GROUP_ORDER if group in groups]
-        print(write_group_report(outcomes, ordered_groups, exclusions, missing))
+        print(f"Reading group results from {RESULTS_WORKBOOK}")
+        print(write_group_report(*read_results_workbook()))
 
 
 if __name__ == "__main__":

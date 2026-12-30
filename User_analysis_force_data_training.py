@@ -8,14 +8,15 @@ import os
 from pathlib import Path
 import os
 
-participants_directory = r'C:\Users\Stylianos\OneDrive - Αριστοτέλειο Πανεπιστήμιο Θεσσαλονίκης\My Files\PhD\Projects\Grip training older adults\Data\Signals'
+study = next(Path.home().glob("OneDrive*/My Files/PhD/Projects/Grip training older adults"))
+participants_directory = study / "Data" / "Signals"
 os.chdir(participants_directory)
 participants = pd.read_excel(r'Participants.xlsx')
 
 
-save_directory = r"C:\Users\Stylianos\OneDrive - Αριστοτέλειο Πανεπιστήμιο Θεσσαλονίκης\My Files\PhD\Projects\Grip training older adults\Results"
+save_directory = study / "Results" / "Force output"
 
-directory = r"C:\Users\Stylianos\OneDrive - Αριστοτέλειο Πανεπιστήμιο Θεσσαλονίκης\My Files\PhD\Projects\Grip training older adults\Data\Valid Data"
+directory = study / "Data" / "Valid Data"
 
 fs = 100
 low_pass_filter_frequency = 15
@@ -32,7 +33,7 @@ for folder in os.listdir(directory):
     group = folder.split("_")[0]
     list_group_ID.append(group)
 
-    MVC = participants.loc[participants["ID"] == ID, participants.columns[6]].iloc[0]
+    MVC = participants.loc[participants["ID"] == ID, "MVC"].iloc[0]
     print(MVC)
     grip_folder = os.path.join(directory, folder, "Grip data")
     os.chdir(grip_folder)

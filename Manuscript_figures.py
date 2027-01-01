@@ -17,7 +17,7 @@ figure_folder = results.parent / "Figures" / "Results"
 column_width_cm = 14.65  # Text width in Main Manuscript - Zotero.docx
 fills_by_group = {"Sine": "black", "Pink": "#B03D75", "White": "white"}
 condition_labels = {"Sine": "Blocked", "Pink": "Structured", "White": "Random"}
-save_ = True  # True saves all three figures; False only displays them.
+save_ = False  # True saves all three figures; False only displays them.
 manuscript_fonts = {
     "font.family": "Times New Roman",
     "font.size": 14,

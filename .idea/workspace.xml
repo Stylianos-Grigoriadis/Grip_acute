@@ -1,0 +1,449 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="eb48d19b-f6d5-446d-9d7e-1139dda6210c" name="Changes" comment="Data analysis">
+      <change beforePath="$PROJECT_DIR$/.idea/.name" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.name" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/Grip acute.iml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/Grip acute.iml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Manuscript_figures.py" beforeDir="false" afterPath="$PROJECT_DIR$/Manuscript_figures.py" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="EmbeddingIndexingInfo">
+    <option name="cachedIndexableFilesCount" value="26" />
+  </component>
+  <component name="FileTemplateManagerImpl">
+    <option name="RECENT_TEMPLATES">
+      <list>
+        <option value="Python Script" />
+      </list>
+    </option>
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;Stylianos-Grigoriadis&quot;
+  }
+}</component>
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;https://github.com/Stylianos-Grigoriadis/Grip_acute.git&quot;,
+    &quot;accountId&quot;: &quot;cc381d63-b46b-4021-a4c7-b11278731529&quot;
+  }
+}</component>
+  <component name="McpProjectServerCommands">
+    <commands />
+    <urls />
+  </component>
+  <component name="NextEditCompletionFeaturesState">
+    <decayedCancelled>
+      <entry key="MS100" value="1.0018606210899297" />
+      <entry key="MS500" value="1.2849453468366903" />
+      <entry key="S2" value="1.8829931911517406" />
+      <entry key="S5" value="2.3534351867055934" />
+      <entry key="S10" value="2.6257899106129474" />
+      <entry key="S30" value="2.8615163299573463" />
+      <entry key="S60" value="2.928869971597611" />
+      <entry key="M2" value="2.966998526879271" />
+      <entry key="M5" value="3.084156826507791" />
+      <entry key="M10" value="3.32121085263209" />
+      <entry key="M15" value="3.5593185788842487" />
+      <entry key="M30" value="4.6942650684758185" />
+      <entry key="H1" value="12.316790961614656" />
+      <entry key="H2" value="43.11035544288886" />
+      <entry key="H4" value="105.31480036400315" />
+      <entry key="D1" value="276.9324907895142" />
+      <entry key="W1" value="337.32223154009665" />
+    </decayedCancelled>
+    <decayedSelected>
+      <entry key="MS100" value="0.0" />
+      <entry key="MS500" value="0.0" />
+      <entry key="S2" value="0.0" />
+      <entry key="S5" value="0.0" />
+      <entry key="S10" value="0.0" />
+      <entry key="S30" value="8.42102767518898E-148" />
+      <entry key="S60" value="5.4104092201685764E-74" />
+      <entry key="M2" value="4.532707527956169E-37" />
+      <entry key="M5" value="6.6525531946175174E-15" />
+      <entry key="M10" value="1.7336303431397778E-7" />
+      <entry key="M15" value="5.5149952865001024E-5" />
+      <entry key="M30" value="0.020117066688577837" />
+      <entry key="H1" value="0.43164035234332" />
+      <entry key="H2" value="2.2231598509143122" />
+      <entry key="H4" value="5.559155618844009" />
+      <entry key="D1" value="13.245776459175653" />
+      <entry key="W1" value="15.568625767319448" />
+    </decayedSelected>
+    <decayedShown>
+      <entry key="MS100" value="0.003382426909579015" />
+      <entry key="MS500" value="0.5581104348211429" />
+      <entry key="S2" value="1.6038567400897745" />
+      <entry key="S5" value="2.2291360830036924" />
+      <entry key="S10" value="2.5610698001553036" />
+      <entry key="S30" value="2.8393073078003903" />
+      <entry key="S60" value="2.9176811798109363" />
+      <entry key="M2" value="2.9613816800175603" />
+      <entry key="M5" value="3.0818924603207356" />
+      <entry key="M10" value="3.320055787209313" />
+      <entry key="M15" value="3.558564985442819" />
+      <entry key="M30" value="4.713798653611477" />
+      <entry key="H1" value="12.747292003374325" />
+      <entry key="H2" value="45.33114637735726" />
+      <entry key="H4" value="110.87102930579717" />
+      <entry key="D1" value="290.177059403393" />
+      <entry key="W1" value="352.8906515145994" />
+    </decayedShown>
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 4
+}</component>
+  <component name="ProjectId" id="2wia5jnAyNEPAB98Qnss7PdznqQ" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Python.Data analysis.executor": "Run",
+    "Python.Manuscript_figures.executor": "Run",
+    "Python.Residuals_analysis_isometrics.executor": "Run",
+    "Python.User_analysis_brain_data.executor": "Run",
+    "Python.User_analysis_brain_data_2.executor": "Run",
+    "Python.User_analysis_data_brain_2.executor": "Run",
+    "Python.User_analysis_force_data_perturbations.executor": "Run",
+    "Python.User_analysis_force_data_training.executor": "Run",
+    "Python.User_data_qualification_process.executor": "Run",
+    "Python.User_data_qualification_process_HTML.executor": "Run",
+    "Python.User_plot_force_data_perturbations.executor": "Run",
+    "Python.User_plot_force_data_training_sets.executor": "Run",
+    "Python.User_renaming_data.executor": "Run",
+    "Python.User_signal_creation.executor": "Run",
+    "Python.User_statistical_analysis_perturbations.executor": "Run",
+    "RunOnceActivity.MCP Project settings loaded": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "codeWithMe.voiceChat.enabledByDefault": "false",
+    "git-widget-placeholder": "master",
+    "ignore.virus.scanning.warn.message": "true",
+    "last_opened_file_path": "C:/Users/Stylianos/Desktop/Python/Grip_Perturbation",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "settings.editor.selected.configurable": "com.jetbrains.python.configuration.PyActiveSdkModuleConfigurable",
+    "vue.rearranger.settings.migration": "true"
+  }
+}]]></component>
+  <component name="RunManager" selected="Python.Manuscript_figures">
+    <configuration name="Manuscript_figures" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
+      <module name="Grip acute" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+      <option name="IS_MODULE_SDK" value="true" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="false" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/Manuscript_figures.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration name="User_analysis_force_data_perturbations" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
+      <module name="Grip acute" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+      <option name="IS_MODULE_SDK" value="true" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="false" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/User_analysis_force_data_perturbations.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration name="User_analysis_force_data_training" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
+      <module name="Grip acute" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+      <option name="IS_MODULE_SDK" value="true" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="false" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/User_analysis_force_data_training.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration name="User_plot_force_data_perturbations" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
+      <module name="Grip acute" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+      <option name="IS_MODULE_SDK" value="true" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="false" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/User_plot_force_data_perturbations.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration name="User_statistical_analysis_perturbations" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
+      <module name="Grip acute" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+      <option name="IS_MODULE_SDK" value="true" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="false" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/User_statistical_analysis_perturbations.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <recent_temporary>
+      <list>
+        <item itemvalue="Python.Manuscript_figures" />
+        <item itemvalue="Python.User_statistical_analysis_perturbations" />
+        <item itemvalue="Python.User_plot_force_data_perturbations" />
+        <item itemvalue="Python.User_analysis_force_data_perturbations" />
+        <item itemvalue="Python.User_analysis_force_data_training" />
+      </list>
+    </recent_temporary>
+  </component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-python-sdk-50341a9f1f9c-c2ffad84badb-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-261.26222.68" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="SpellCheckerSettings" RuntimeDictionaries="0" Folders="0" CustomDictionaries="0" DefaultDictionary="application-level" UseSingleDictionary="true" transferred="true" />
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="eb48d19b-f6d5-446d-9d7e-1139dda6210c" name="Changes" comment="" />
+      <created>1746526666235</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1746526666235</updated>
+      <workItem from="1785581864822" duration="6108000" />
+      <workItem from="1785660359520" duration="12333000" />
+    </task>
+    <task id="LOCAL-00001" summary="First commit">
+      <option name="closed" value="true" />
+      <created>1746528342111</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1746528342111</updated>
+    </task>
+    <task id="LOCAL-00002" summary="Creation of signals">
+      <option name="closed" value="true" />
+      <created>1746538665478</created>
+      <option name="number" value="00002" />
+      <option name="presentableId" value="LOCAL-00002" />
+      <option name="project" value="LOCAL" />
+      <updated>1746538665478</updated>
+    </task>
+    <task id="LOCAL-00003" summary="Creation of signals">
+      <option name="closed" value="true" />
+      <created>1746599306700</created>
+      <option name="number" value="00003" />
+      <option name="presentableId" value="LOCAL-00003" />
+      <option name="project" value="LOCAL" />
+      <updated>1746599306700</updated>
+    </task>
+    <task id="LOCAL-00004" summary="Creation of signals">
+      <option name="closed" value="true" />
+      <created>1746985111110</created>
+      <option name="number" value="00004" />
+      <option name="presentableId" value="LOCAL-00004" />
+      <option name="project" value="LOCAL" />
+      <updated>1746985111110</updated>
+    </task>
+    <task id="LOCAL-00005" summary="Creation of signals">
+      <option name="closed" value="true" />
+      <created>1758879235466</created>
+      <option name="number" value="00005" />
+      <option name="presentableId" value="LOCAL-00005" />
+      <option name="project" value="LOCAL" />
+      <updated>1758879235466</updated>
+    </task>
+    <task id="LOCAL-00006" summary="Creation of signals">
+      <option name="closed" value="true" />
+      <created>1759695736685</created>
+      <option name="number" value="00006" />
+      <option name="presentableId" value="LOCAL-00006" />
+      <option name="project" value="LOCAL" />
+      <updated>1759695736685</updated>
+    </task>
+    <task id="LOCAL-00007" summary="Creation of signals">
+      <option name="closed" value="true" />
+      <created>1760203019156</created>
+      <option name="number" value="00007" />
+      <option name="presentableId" value="LOCAL-00007" />
+      <option name="project" value="LOCAL" />
+      <updated>1760203019156</updated>
+    </task>
+    <task id="LOCAL-00008" summary="fNIRS data analysis">
+      <option name="closed" value="true" />
+      <created>1761043728289</created>
+      <option name="number" value="00008" />
+      <option name="presentableId" value="LOCAL-00008" />
+      <option name="project" value="LOCAL" />
+      <updated>1761043728289</updated>
+    </task>
+    <task id="LOCAL-00009" summary="fNIRS data analysis">
+      <option name="closed" value="true" />
+      <created>1763932690038</created>
+      <option name="number" value="00009" />
+      <option name="presentableId" value="LOCAL-00009" />
+      <option name="project" value="LOCAL" />
+      <updated>1763932690038</updated>
+    </task>
+    <task id="LOCAL-00010" summary="Residual analysis of force data">
+      <option name="closed" value="true" />
+      <created>1785688025042</created>
+      <option name="number" value="00010" />
+      <option name="presentableId" value="LOCAL-00010" />
+      <option name="project" value="LOCAL" />
+      <updated>1785688025042</updated>
+    </task>
+    <task id="LOCAL-00011" summary="Brain data analysis">
+      <option name="closed" value="true" />
+      <created>1787138188638</created>
+      <option name="number" value="00011" />
+      <option name="presentableId" value="LOCAL-00011" />
+      <option name="project" value="LOCAL" />
+      <updated>1787138188638</updated>
+    </task>
+    <task id="LOCAL-00012" summary="Brain data analysis">
+      <option name="closed" value="true" />
+      <created>1787138851211</created>
+      <option name="number" value="00012" />
+      <option name="presentableId" value="LOCAL-00012" />
+      <option name="project" value="LOCAL" />
+      <updated>1787138851211</updated>
+    </task>
+    <task id="LOCAL-00013" summary="Brain data analysis">
+      <option name="closed" value="true" />
+      <created>1787251366819</created>
+      <option name="number" value="00013" />
+      <option name="presentableId" value="LOCAL-00013" />
+      <option name="project" value="LOCAL" />
+      <updated>1787251366819</updated>
+    </task>
+    <task id="LOCAL-00014" summary="Brain data analysis">
+      <option name="closed" value="true" />
+      <created>1787388866638</created>
+      <option name="number" value="00014" />
+      <option name="presentableId" value="LOCAL-00014" />
+      <option name="project" value="LOCAL" />
+      <updated>1787388866638</updated>
+    </task>
+    <task id="LOCAL-00015" summary="Data analysis">
+      <option name="closed" value="true" />
+      <created>1793535021517</created>
+      <option name="number" value="00015" />
+      <option name="presentableId" value="LOCAL-00015" />
+      <option name="project" value="LOCAL" />
+      <updated>1793535021517</updated>
+    </task>
+    <task id="LOCAL-00016" summary="Data analysis">
+      <option name="closed" value="true" />
+      <created>1794150329193</created>
+      <option name="number" value="00016" />
+      <option name="presentableId" value="LOCAL-00016" />
+      <option name="project" value="LOCAL" />
+      <updated>1794150329193</updated>
+    </task>
+    <option name="localTasksCounter" value="17" />
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="First commit" />
+    <MESSAGE value="Creation of signals" />
+    <MESSAGE value="fNIRS data analysis" />
+    <MESSAGE value="Residual analysis of force data" />
+    <MESSAGE value="Brain data analysis" />
+    <MESSAGE value="Data analysis" />
+    <option name="LAST_COMMIT_MESSAGE" value="Data analysis" />
+  </component>
+  <component name="com.intellij.coverage.CoverageDataManagerImpl">
+    <SUITE FILE_PATH="coverage/User_signal_creation_py$Residuals_analysis_isometrics.coverage" NAME="Residuals_analysis_isometrics Coverage Results" MODIFIED="1785687108588" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
+    <SUITE FILE_PATH="coverage/User_renaming_data_py$User_renaming_data.coverage" NAME="User_renaming_data Coverage Results" MODIFIED="1785599829409" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
+    <SUITE FILE_PATH="coverage/User_renaming_data_py$User_data_qualification_process_HTML.coverage" NAME="User_data_qualification_process_HTML Coverage Results" MODIFIED="1785599735451" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
+    <SUITE FILE_PATH="coverage/User_renaming_data_py$User_data_qualification_process.coverage" NAME="User_data_qualification_process Coverage Results" MODIFIED="1785599837601" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
+    <SUITE FILE_PATH="coverage/User_signal_creation_py$User_renaming_data.coverage" NAME="User_renaming_data Coverage Results" MODIFIED="1785666558123" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
+    <SUITE FILE_PATH="coverage/User_signal_creation_py$User_data_qualification_process.coverage" NAME="User_data_qualification_process Coverage Results" MODIFIED="1785669475047" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
+    <SUITE FILE_PATH="coverage/User_signal_creation_py$User_data_qualification_process_HTML.coverage" NAME="User_data_qualification_process_HTML Coverage Results" MODIFIED="1785669624552" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
+  </component>
+</project>

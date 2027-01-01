@@ -1,0 +1,5 @@
+numpy
+pandas
+openpyxl
+Pillow>=9.1
+# Optional MP4 export only: imageio-ffmpeg
